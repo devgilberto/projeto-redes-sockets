@@ -1,89 +1,133 @@
 
 import socket
-import threading 
+import threading
 
-# 1. Configuracoes do Name Server
+# 1. Configurações do Name Server
 HOST = "127.0.0.1"
 PORTA = 5000
 
-# 2. Dicionario que armazenara os servicos
+# Dicionário que armazena os serviços registrados.
 servicos = {}
 
-# 3. Criando o socket TCP
+# Lock utilizado para controlar o acesso ao dicionário.
+lock = threading.Lock()
+
+# Função responsável por atender cada conexão recebida.
+# Cada cliente será atendido por uma thread diferente.
+def atender_cliente(conexao, endereco):
+
+    try:
+
+        # Evita que uma conexão fique esperando indefinidamente.
+        conexao.settimeout(5)
+
+        # 2. Recebendo e separando a mensagem
+        mensagem = conexao.recv(1024).decode("utf-8")
+
+        partes = mensagem.split("|")
+        operacao = partes[0]
+
+        # 3. Registrando um serviço
+        if operacao == "REGISTRAR" and len(partes) == 5:
+
+            nome = partes[1]
+            ip = partes[2]
+            porta = int(partes[3])
+            protocolo = partes[4]
+
+            # Apenas uma thread por vez poderá alterar o dicionário.
+            with lock:
+
+                servicos[nome] = {
+                    "ip": ip,
+                    "porta": porta,
+                    "protocolo": protocolo
+                }
+
+            resposta = "OK|SERVICO_REGISTRADO"
+
+            print(f"Serviço registrado: {nome}")
+
+        # 4. Consultando um serviço
+        elif operacao == "CONSULTAR" and len(partes) == 2:
+
+            nome = partes[1]
+
+            # Protegendo também a consulta ao dicionário.
+            with lock:
+                servico = servicos.get(nome)
+
+            if servico is not None:
+
+                resposta = (
+                    f"OK|{servico['ip']}|"
+                    f"{servico['porta']}|"
+                    f"{servico['protocolo']}"
+                )
+
+                print(f"Consulta realizada: {nome}")
+
+            else:
+
+                resposta = "ERRO|SERVICO_NAO_ENCONTRADO"
+
+                print(f"Serviço não encontrado: {nome}")
+
+        else:
+
+            resposta = "ERRO|MENSAGEM_INVALIDA"
+
+        # 5. Enviando a resposta ao cliente
+        conexao.sendall(resposta.encode("utf-8"))
+
+    except ValueError:
+
+        # Tratando informações inválidas recebidas no registro.
+        try:
+            conexao.sendall("ERRO|DADOS_INVALIDOS".encode("utf-8"))
+        except OSError:
+            pass
+
+    except OSError as erro:
+
+        print("Erro na comunicação:", erro)
+
+    finally:
+
+        # Encerra apenas a conexão com o cliente.
+        # O Name Server continua funcionando.
+        conexao.close()
+
+# 6. Criando o socket TCP do Name Server
 servidor = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
 servidor.bind((HOST, PORTA))
 servidor.listen()
 
 print("Name Server iniciado!")
-print(f"Aguardando solicitacoes em {HOST}:{PORTA}...")
+print(f"Aguardando solicitações em {HOST}:{PORTA}...")
 
-# 4. Mantendo o servidor funcionando = atende várias solicitações uma atras da outra
-while True:
+try:
 
-    conexao, endereco = servidor.accept()
+    # 7. Mantendo o Name Server funcionando
+    while True:
 
-    mensagem = conexao.recv(1024).decode("utf-8")
+        conexao, endereco = servidor.accept()
 
-    partes = mensagem.split("|")
+        # Criando uma thread para atender o cliente.
+        thread = threading.Thread(
+            target=atender_cliente,
+            args=(conexao, endereco),
+            daemon=True
+        )
 
-    operacao = partes[0]
+        # Iniciando a execução da thread.
+        thread.start()
 
-# Se recebermos: REGISTRAR|mensagens|127.0.0.1|5001|TCP
-# O split("|") separa a mensagem em partes.
-# Posição	Conteúdo
-# 0	REGISTRAR
-# 1	mensagens
-# 2	127.0.0.1
-# 3	5001
-# 4	TCP
+except KeyboardInterrupt:
 
-    # 5. Registrar um servico
-    if operacao == "REGISTRAR":
+    print("\nName Server encerrado!")
 
-        nome = partes[1]
-        ip = partes[2]
-        porta = int(partes[3])
-        protocolo = partes[4]
+finally:
 
-        servicos[nome] = {
-            "ip": ip,
-            "porta": porta,
-            "protocolo": protocolo
-        }
-
-        resposta = "OK|SERVICO_REGISTRADO"
-
-        print(f"Servico registrado: {nome}")
-
-    # 6. Consultar um servico
-    elif operacao == "CONSULTAR":
-
-        nome = partes[1]
-
-        if nome in servicos:
-
-            servico = servicos[nome]
-
-            resposta = (
-                f"OK|{servico['ip']}|"
-                f"{servico['porta']}|"
-                f"{servico['protocolo']}"
-            )
-
-            print(f"Consulta realizada: {nome}")
-
-        else:
-
-            resposta = "ERRO|SERVICO_NAO_ENCONTRADO"
-
-            print(f"Servico nao encontrado: {nome}")
-
-    else:
-
-        resposta = "ERRO|OPERACAO_INVALIDA"
-
-    # 7. Respondendo ao cliente
-    conexao.sendall(resposta.encode("utf-8"))
-
-    conexao.close()
+    servidor.close()

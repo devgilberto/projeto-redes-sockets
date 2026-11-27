@@ -3,51 +3,57 @@ import socket
 from consulta_servico import consultar_servico
 from menu_calculadora import montar_solicitacao, mostrar_resposta
 
-# 1. Consultando o Name Server
-servico = consultar_servico("calculadora_tcp")
+# Mantendo a calculadora funcionando até o usuário escolher sair.
+while True:
 
-if servico is None:
-    raise SystemExit("Não foi possível iniciar o cliente TCP.")
+    # 1. Mostrando o menu e montando a solicitação
+    mensagem = montar_solicitacao("TCP")
 
-HOST, PORTA, protocolo = servico
+    # Caso o usuário escolha a opção 0.
+    if mensagem is None:
+        print("Cliente TCP encerrado!")
+        break
 
-if protocolo != "TCP":
-    raise SystemExit("O serviço encontrado não utiliza TCP.")
+    # 2. Consultando o Name Server antes de enviar a operação
+    servico = consultar_servico("calculadora_tcp")
 
-# 2. Mostrando o menu e montando a solicitação
-mensagem = montar_solicitacao("TCP")
+    if servico is None:
+        print("Não foi possível localizar o serviço TCP.")
+        continue
 
-# Caso o usuário escolha sair pelo menu.
-if mensagem is None:
-    raise SystemExit("Cliente encerrado!")
+    HOST, PORTA, protocolo = servico
 
-# 3. Criando o socket TCP
-cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if protocolo != "TCP":
+        print("O serviço encontrado não utiliza TCP.")
+        continue
 
-try:
+    # 3. Criando um socket para realizar a operação
+    cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
-    cliente.settimeout(5)
+    try:
 
-    # 4. Conectando ao servidor localizado
-    cliente.connect((HOST, PORTA))
+        cliente.settimeout(5)
 
-    # 5. Enviando a operação matemática
-    print("\nEnviando operação ao servidor...")
+        # 4. Conectando ao servidor localizado
+        cliente.connect((HOST, PORTA))
 
-    cliente.sendall(mensagem.encode("utf-8"))
+        # 5. Enviando a operação matemática
+        print("\nEnviando operação ao servidor...")
 
-    # 6. Recebendo o resultado
-    resposta = cliente.recv(1024).decode("utf-8")
+        cliente.sendall(mensagem.encode("utf-8"))
 
-    mostrar_resposta(resposta)
+        # 6. Recebendo e mostrando o resultado
+        resposta = cliente.recv(1024).decode("utf-8")
 
-except OSError as erro:
+        mostrar_resposta(resposta)
 
-    print("Erro na comunicação TCP:", erro)
+    except OSError as erro:
 
-finally:
+        print("Erro na comunicação TCP:", erro)
 
-    # 7. Encerrando a conexão
-    cliente.close()
+    finally:
 
-    print("Conexão encerrada!")
+        # 7. Encerrando a conexão utilizada nessa operação
+        cliente.close()
+
+    input("\nPressione Enter para continuar...")

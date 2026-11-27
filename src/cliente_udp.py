@@ -3,50 +3,55 @@ import socket
 from consulta_servico import consultar_servico
 from menu_calculadora import montar_solicitacao, mostrar_resposta
 
-# 1. Consultando o Name Server
-servico = consultar_servico("calculadora_udp")
+# Mantendo a calculadora funcionando até o usuário escolher sair.
+while True:
 
-if servico is None:
-    raise SystemExit("Não foi possível iniciar o cliente UDP.")
+    # 1. Mostrando o menu e montando a solicitação
+    mensagem = montar_solicitacao("UDP")
 
-HOST, PORTA, protocolo = servico
+    if mensagem is None:
+        print("Cliente UDP encerrado!")
+        break
 
-if protocolo != "UDP":
-    raise SystemExit("O serviço encontrado não utiliza UDP.")
+    # 2. Consultando o Name Server antes de enviar a operação
+    servico = consultar_servico("calculadora_udp")
 
-# 2. Mostrando o menu e montando a solicitação
-mensagem = montar_solicitacao("UDP")
+    if servico is None:
+        print("Não foi possível localizar o serviço UDP.")
+        continue
 
-if mensagem is None:
-    raise SystemExit("Cliente encerrado!")
+    HOST, PORTA, protocolo = servico
 
-# 3. Criando o socket UDP
-cliente = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    if protocolo != "UDP":
+        print("O serviço encontrado não utiliza UDP.")
+        continue
 
-try:
+    # 3. Criando o socket UDP
+    cliente = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
-    # Evita que o cliente espere indefinidamente pela resposta.
-    cliente.settimeout(5)
+    try:
 
-    # 4. Enviando a operação matemática
-    print("\nEnviando operação ao servidor...")
+        cliente.settimeout(5)
 
-    cliente.sendto(mensagem.encode("utf-8"), (HOST, PORTA))
+        # 4. Enviando a operação ao servidor localizado
+        print("\nEnviando operação ao servidor...")
 
-    # 5. Recebendo o resultado
-    dados, endereco = cliente.recvfrom(1024)
+        cliente.sendto(mensagem.encode("utf-8"), (HOST, PORTA))
 
-    resposta = dados.decode("utf-8")
+        # 5. Recebendo e mostrando o resultado
+        dados, endereco = cliente.recvfrom(1024)
 
-    mostrar_resposta(resposta)
+        resposta = dados.decode("utf-8")
 
-except OSError as erro:
+        mostrar_resposta(resposta)
 
-    print("Erro na comunicação UDP:", erro)
+    except OSError as erro:
 
-finally:
+        print("Erro na comunicação UDP:", erro)
 
-    # 6. Encerrando o socket
-    cliente.close()
+    finally:
 
-    print("Cliente encerrado!")
+        # 6. Encerrando o socket utilizado nessa operação
+        cliente.close()
+
+    input("\nPressione Enter para continuar...")

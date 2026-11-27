@@ -1,5 +1,6 @@
 
 import socket
+import threading
 from registro_servico import registrar_servico
 from calculadora import calcular
 
@@ -7,13 +8,43 @@ from calculadora import calcular
 HOST = "127.0.0.1"
 PORTA = 5001
 
-# 2. Criando o socket TCP
+# Função responsável por atender cada cliente TCP.
+def atender_cliente(conexao, endereco):
+
+    try:
+
+        conexao.settimeout(5)
+
+        print(f"Cliente conectado: {endereco}")
+
+        # 2. Recebendo a solicitação do cliente
+        mensagem = conexao.recv(1024).decode("utf-8")
+
+        print(f"Solicitação recebida: {mensagem}")
+
+        # 3. Realizando a operação matemática
+        resposta = calcular(mensagem)
+
+        # 4. Enviando o resultado ao cliente
+        conexao.sendall(resposta.encode("utf-8"))
+
+        print(f"Resposta enviada: {resposta}")
+
+    except (OSError, UnicodeError) as erro:
+
+        print("Erro no atendimento TCP:", erro)
+
+    finally:
+
+        # Encerra apenas a conexão com esse cliente.
+        conexao.close()
+
+        print(f"Conexão encerrada: {endereco}")
+
+# 5. Criando o socket TCP
 servidor = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
-# 3. Associando o socket ao endereço e à porta
 servidor.bind((HOST, PORTA))
-
-# 4. Colocando o servidor em modo de escuta
 servidor.listen()
 
 # Registrando o serviço no Name Server.
@@ -24,26 +55,26 @@ if not registrar_servico("calculadora_tcp", HOST, PORTA, "TCP"):
 print("Servidor NetCalc TCP iniciado!")
 print(f"Aguardando conexões em {HOST}:{PORTA}...")
 
-# 5. Aceitando a conexão do cliente
-conexao, endereco = servidor.accept()
+try:
 
-print(f"Cliente conectado: {endereco}")
+    # 6. Mantendo o servidor aguardando novas conexões
+    while True:
 
-# 6. Recebendo a solicitação do cliente
-mensagem = conexao.recv(1024).decode("utf-8")
+        conexao, endereco = servidor.accept()
 
-print(f"Solicitação recebida: {mensagem}")
+        # Cada conexão será atendida por uma thread.
+        thread = threading.Thread(
+            target=atender_cliente,
+            args=(conexao, endereco),
+            daemon=True
+        )
 
-# 7. Realizando a operação matemática
-resposta = calcular(mensagem)
+        thread.start()
 
-print(f"Resposta enviada: {resposta}")
+except KeyboardInterrupt:
 
-# 8. Enviando o resultado ao cliente
-conexao.sendall(resposta.encode("utf-8"))
+    print("\nServidor TCP encerrado!")
 
-# 9. Encerrando a conexão e o servidor
-conexao.close()
-servidor.close()
+finally:
 
-print("Servidor TCP encerrado!")
+    servidor.close()
