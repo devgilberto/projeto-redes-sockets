@@ -1,28 +1,51 @@
 
 import socket
+from consulta_servico import consultar_servico
 
-# 1. Definindo o endereço e a porta do servidor
-HOST = "127.0.0.1"
-PORTA = 5001
+# 1. Consultando o Name Server para localizar o serviço TCP
+servico = consultar_servico("calculadora_tcp")
+
+# Caso o serviço não seja encontrado, o cliente será encerrado.
+if servico is None:
+    raise SystemExit("Não foi possível iniciar o cliente TCP.")
+
+# Obtendo as informações retornadas pelo Name Server.
+HOST, PORTA, protocolo = servico
+
+# Verificando se o serviço encontrado utiliza TCP.
+if protocolo != "TCP":
+    raise SystemExit("O serviço encontrado não utiliza TCP.")
 
 # 2. Criando o socket TCP
 cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
-# 3. Conectando ao servidor
-cliente.connect((HOST, PORTA))
+try:
 
-print("Conectado ao servidor TCP!")
+    # Definindo um tempo limite para as operações do socket.
+    cliente.settimeout(5)
 
-# 4. Enviando uma mensagem
-mensagem = "Olá, servidor!"
-cliente.sendall(mensagem.encode("utf-8"))
+    # 3. Conectando ao servidor localizado
+    cliente.connect((HOST, PORTA))
 
-# 5. Recebendo a resposta do servidor
-resposta = cliente.recv(1024).decode("utf-8")
+    print("Conectado ao servidor TCP!")
 
-print(f"Resposta do servidor: {resposta}")
+    # 4. Enviando uma mensagem
+    mensagem = "Olá, servidor!"
+    cliente.sendall(mensagem.encode("utf-8"))
 
-# 6. Encerrando a conexão
-cliente.close()
+    # 5. Recebendo a resposta do servidor
+    resposta = cliente.recv(1024).decode("utf-8")
 
-print("Conexão encerrada!")
+    print(f"Resposta do servidor: {resposta}")
+
+except OSError as erro:
+
+    # Tratando possíveis erros de comunicação.
+    print("Erro na comunicação TCP:", erro)
+
+finally:
+
+    # 6. Encerrando a conexão
+    cliente.close()
+
+    print("Conexão encerrada!")
