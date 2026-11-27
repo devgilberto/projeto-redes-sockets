@@ -1,47 +1,47 @@
 
 import socket
 from consulta_servico import consultar_servico
+from menu_calculadora import montar_solicitacao, mostrar_resposta
 
-# 1. Consultando o Name Server para localizar o serviço UDP
+# 1. Consultando o Name Server
 servico = consultar_servico("calculadora_udp")
 
-# Caso o serviço não seja encontrado, o cliente será encerrado.
 if servico is None:
     raise SystemExit("Não foi possível iniciar o cliente UDP.")
 
-# Obtendo as informações retornadas pelo Name Server.
 HOST, PORTA, protocolo = servico
 
-# Verificando se o serviço encontrado utiliza UDP.
 if protocolo != "UDP":
     raise SystemExit("O serviço encontrado não utiliza UDP.")
 
-# 2. Criando o socket UDP
+# 2. Mostrando o menu e montando a solicitação
+mensagem = montar_solicitacao("UDP")
+
+if mensagem is None:
+    raise SystemExit("Cliente encerrado!")
+
+# 3. Criando o socket UDP
 cliente = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
 
 try:
 
-    # Evita que o cliente fique esperando uma resposta indefinidamente.
+    # Evita que o cliente espere indefinidamente pela resposta.
     cliente.settimeout(5)
 
-    print("Cliente UDP iniciado!")
+    # 4. Enviando a operação matemática
+    print("\nEnviando operação ao servidor...")
 
-    # 3. Preparando a mensagem
-    mensagem = "Olá, servidor! Esta é minha primeira mensagem UDP."
-
-    # 4. Enviando o datagrama ao servidor localizado
     cliente.sendto(mensagem.encode("utf-8"), (HOST, PORTA))
 
-    # 5. Recebendo a resposta
-    resposta, endereco = cliente.recvfrom(1024)
+    # 5. Recebendo o resultado
+    dados, endereco = cliente.recvfrom(1024)
 
-    resposta = resposta.decode("utf-8")
+    resposta = dados.decode("utf-8")
 
-    print(f"Resposta do servidor: {resposta}")
+    mostrar_resposta(resposta)
 
 except OSError as erro:
 
-    # Tratando possíveis erros de comunicação.
     print("Erro na comunicação UDP:", erro)
 
 finally:

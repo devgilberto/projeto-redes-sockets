@@ -1,51 +1,53 @@
 
 import socket
 from consulta_servico import consultar_servico
+from menu_calculadora import montar_solicitacao, mostrar_resposta
 
-# 1. Consultando o Name Server para localizar o serviço TCP
+# 1. Consultando o Name Server
 servico = consultar_servico("calculadora_tcp")
 
-# Caso o serviço não seja encontrado, o cliente será encerrado.
 if servico is None:
     raise SystemExit("Não foi possível iniciar o cliente TCP.")
 
-# Obtendo as informações retornadas pelo Name Server.
 HOST, PORTA, protocolo = servico
 
-# Verificando se o serviço encontrado utiliza TCP.
 if protocolo != "TCP":
     raise SystemExit("O serviço encontrado não utiliza TCP.")
 
-# 2. Criando o socket TCP
+# 2. Mostrando o menu e montando a solicitação
+mensagem = montar_solicitacao("TCP")
+
+# Caso o usuário escolha sair pelo menu.
+if mensagem is None:
+    raise SystemExit("Cliente encerrado!")
+
+# 3. Criando o socket TCP
 cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 
 try:
 
-    # Definindo um tempo limite para as operações do socket.
     cliente.settimeout(5)
 
-    # 3. Conectando ao servidor localizado
+    # 4. Conectando ao servidor localizado
     cliente.connect((HOST, PORTA))
 
-    print("Conectado ao servidor TCP!")
+    # 5. Enviando a operação matemática
+    print("\nEnviando operação ao servidor...")
 
-    # 4. Enviando uma mensagem
-    mensagem = "Olá, servidor!"
     cliente.sendall(mensagem.encode("utf-8"))
 
-    # 5. Recebendo a resposta do servidor
+    # 6. Recebendo o resultado
     resposta = cliente.recv(1024).decode("utf-8")
 
-    print(f"Resposta do servidor: {resposta}")
+    mostrar_resposta(resposta)
 
 except OSError as erro:
 
-    # Tratando possíveis erros de comunicação.
     print("Erro na comunicação TCP:", erro)
 
 finally:
 
-    # 6. Encerrando a conexão
+    # 7. Encerrando a conexão
     cliente.close()
 
     print("Conexão encerrada!")

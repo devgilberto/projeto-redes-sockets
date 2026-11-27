@@ -1,5 +1,6 @@
 
 import socket
+import threading 
 
 # 1. Configuracoes do Name Server
 HOST = "127.0.0.1"
