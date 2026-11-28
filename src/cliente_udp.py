@@ -2,6 +2,7 @@
 import socket
 from consulta_servico import consultar_servico
 from menu_calculadora import montar_solicitacao, mostrar_resposta
+import time
 
 # Mantendo a calculadora funcionando até o usuário escolher sair.
 while True:
@@ -36,14 +37,25 @@ while True:
         # 4. Enviando a operação ao servidor localizado
         print("\nEnviando operação ao servidor...")
 
+        # Registrando o instante antes do envio.
+        inicio = time.perf_counter()
+
         cliente.sendto(mensagem.encode("utf-8"), (HOST, PORTA))
 
-        # 5. Recebendo e mostrando o resultado
+        # 5. Recebendo a resposta do servidor.
         dados, endereco = cliente.recvfrom(1024)
+
+        # Registrando o instante após o recebimento.
+        fim = time.perf_counter()
 
         resposta = dados.decode("utf-8")
 
+        # Calculando o tempo de resposta em milissegundos.
+        tempo_resposta = (fim - inicio) * 1000
+
         mostrar_resposta(resposta)
+
+        print(f"Tempo de resposta UDP: {tempo_resposta:.4f} ms")
 
     except OSError as erro:
 

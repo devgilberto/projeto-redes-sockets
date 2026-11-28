@@ -3,6 +3,7 @@ import socket
 from consulta_servico import consultar_servico
 from menu_calculadora import montar_solicitacao, mostrar_resposta
 from protocolo import enviar_mensagem, receber_mensagem
+import time
 
 # Mantendo a calculadora funcionando até o usuário escolher sair.
 while True:
@@ -41,12 +42,23 @@ while True:
         # 5. Enviando a operação matemática
         print("\nEnviando operação ao servidor...")
 
+        # Registrando o instante antes do envio.
+        inicio = time.perf_counter()
+
         enviar_mensagem(cliente, mensagem)
 
-        # 6. Recebendo e mostrando o resultado
+        # 6. Recebendo a resposta completa.
         resposta = receber_mensagem(cliente)
 
+        # Registrando o instante após o recebimento.
+        fim = time.perf_counter()
+
+        # Calculando o tempo de resposta em milissegundos.
+        tempo_resposta = (fim - inicio) * 1000
+
         mostrar_resposta(resposta)
+
+        print(f"Tempo de resposta TCP: {tempo_resposta:.4f} ms")
 
     except (OSError, ValueError) as erro:
 
