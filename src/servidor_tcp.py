@@ -3,6 +3,7 @@ import socket
 import threading
 from registro_servico import registrar_servico
 from calculadora import calcular
+from protocolo import enviar_mensagem, receber_mensagem
 
 # 1. Endereço IP e porta do servidor TCP
 HOST = "127.0.0.1"
@@ -17,23 +18,23 @@ def atender_cliente(conexao, endereco):
 
         print(f"Cliente conectado: {endereco}")
 
-        # 2. Recebendo a solicitação do cliente
-        mensagem = conexao.recv(1024).decode("utf-8")
+        # 2. Recebendo a solicitação completa do cliente.
+        mensagem = receber_mensagem(conexao)
 
         print(f"Solicitação recebida: {mensagem}")
 
         # 3. Realizando a operação matemática
         resposta = calcular(mensagem)
 
-        # 4. Enviando o resultado ao cliente
-        conexao.sendall(resposta.encode("utf-8"))
+        # 4. Enviando a resposta com a indicação de fim da mensagem.
+        enviar_mensagem(conexao, resposta)
 
         print(f"Resposta enviada: {resposta}")
 
-    except (OSError, UnicodeError) as erro:
+    except (OSError, ValueError) as erro:
 
         print("Erro no atendimento TCP:", erro)
-
+        
     finally:
 
         # Encerra apenas a conexão com esse cliente.

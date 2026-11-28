@@ -2,6 +2,7 @@
 import socket
 from consulta_servico import consultar_servico
 from menu_calculadora import montar_solicitacao, mostrar_resposta
+from protocolo import enviar_mensagem, receber_mensagem
 
 # Mantendo a calculadora funcionando até o usuário escolher sair.
 while True:
@@ -40,14 +41,14 @@ while True:
         # 5. Enviando a operação matemática
         print("\nEnviando operação ao servidor...")
 
-        cliente.sendall(mensagem.encode("utf-8"))
+        enviar_mensagem(cliente, mensagem)
 
         # 6. Recebendo e mostrando o resultado
-        resposta = cliente.recv(1024).decode("utf-8")
+        resposta = receber_mensagem(cliente)
 
         mostrar_resposta(resposta)
 
-    except OSError as erro:
+    except (OSError, ValueError) as erro:
 
         print("Erro na comunicação TCP:", erro)
 

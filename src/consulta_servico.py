@@ -1,5 +1,6 @@
 
 import socket
+from protocolo import enviar_mensagem, receber_mensagem
 
 # 1. Endereço e porta do Name Server
 HOST_NAME_SERVER = "127.0.0.1"
@@ -20,12 +21,12 @@ def consultar_servico(nome):
         # 3. Conectando ao Name Server
         cliente.connect((HOST_NAME_SERVER, PORTA_NAME_SERVER))
 
-        # 4. Enviando a solicitação de consulta
+        # 4. Montando e enviando a consulta ao Name Server.
         mensagem = f"CONSULTAR|{nome}"
-        cliente.sendall(mensagem.encode("utf-8"))
+        enviar_mensagem(cliente, mensagem)
 
-        # 5. Recebendo a resposta do Name Server
-        resposta = cliente.recv(1024).decode("utf-8")
+        # 5. Recebendo a resposta completa.
+        resposta = receber_mensagem(cliente)
 
         # Separando as informações recebidas pelo caractere "|".
         partes = resposta.split("|")
