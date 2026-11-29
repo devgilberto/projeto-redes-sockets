@@ -2,7 +2,7 @@
 
 ## Sobre o projeto
 
-Projeto desenvolvido para a disciplina de Redes de Computadores (CIN154)
+Projeto de Redes de Computadores
 
 A NetCalc é uma calculadora remota baseada no modelo cliente-servidor, desenvolvida em Python utilizando sockets TCP e UDP.
 
@@ -149,8 +149,8 @@ Durante os testes, foi realizada a mesma operação matemática utilizando os do
 
 | Protocolo | Pacotes na comunicação direta | Tempo de resposta |
 |---|---:|---:|
-| TCP | 11 | 5,5744 ms |
-| UDP | 2 | 32,4512 ms |
+| TCP | 11 | 13,6167 ms |
+| UDP | 2 | 51,8699 ms |
 
 O UDP apresentou uma quantidade menor de pacotes por não precisar estabelecer ou encerrar uma conexão. Entretanto, nessa medição, o TCP apresentou um tempo de resposta menor.
 
